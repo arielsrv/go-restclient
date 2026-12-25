@@ -10,6 +10,8 @@ import (
 	"github.com/arielsrv/go-restclient/rest"
 )
 
+const baseURL = "https://api.example.com"
+
 func main() {
 	fmt.Println("=== Go RESTClient Mock Server Examples ===")
 
@@ -43,7 +45,7 @@ func basicMockExample() {
 
 	// Define mock responses
 	userMock := &rest.Mock{
-		URL:          "https://api.example.com/users",
+		URL:          baseURL + "/users",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusOK,
 		RespBody:     `[{"id":1,"name":"John Doe","email":"john@example.com"}]`,
@@ -63,7 +65,7 @@ func basicMockExample() {
 	// Create client and make request
 	client := &rest.Client{
 		Name:        "test-client",
-		BaseURL:     "https://api.example.com",
+		BaseURL:     baseURL,
 		ContentType: rest.JSON,
 		Timeout:     5 * time.Second,
 	}
@@ -85,7 +87,7 @@ func mockWithHeadersExample() {
 
 	// Mock that validates request headers
 	authMock := &rest.Mock{
-		URL:        "https://api.example.com/protected",
+		URL:        baseURL + "/protected",
 		HTTPMethod: http.MethodGet,
 		ReqHeaders: http.Header{
 			"Authorization": {"Bearer valid-token"},
@@ -104,7 +106,7 @@ func mockWithHeadersExample() {
 
 	client := &rest.Client{
 		Name:        "auth-client",
-		BaseURL:     "https://api.example.com",
+		BaseURL:     baseURL,
 		ContentType: rest.JSON,
 	}
 
@@ -123,7 +125,7 @@ func multipleMethodsExample() {
 
 	// GET mock
 	getMock := &rest.Mock{
-		URL:          "https://api.example.com/users/1",
+		URL:          baseURL + "/users/1",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusOK,
 		RespBody:     `{"id":1,"name":"John Doe"}`,
@@ -131,7 +133,7 @@ func multipleMethodsExample() {
 
 	// POST mock
 	postMock := &rest.Mock{
-		URL:          "https://api.example.com/users",
+		URL:          baseURL + "/users",
 		HTTPMethod:   http.MethodPost,
 		ReqBody:      `{"name":"Jane Doe","email":"jane@example.com"}`,
 		RespHTTPCode: http.StatusCreated,
@@ -140,7 +142,7 @@ func multipleMethodsExample() {
 
 	// PUT mock
 	putMock := &rest.Mock{
-		URL:          "https://api.example.com/users/1",
+		URL:          baseURL + "/users/1",
 		HTTPMethod:   http.MethodPut,
 		ReqBody:      `{"name":"John Updated"}`,
 		RespHTTPCode: http.StatusOK,
@@ -149,7 +151,7 @@ func multipleMethodsExample() {
 
 	// DELETE mock
 	deleteMock := &rest.Mock{
-		URL:          "https://api.example.com/users/1",
+		URL:          baseURL + "/users/1",
 		HTTPMethod:   http.MethodDelete,
 		RespHTTPCode: http.StatusNoContent,
 		RespBody:     "",
@@ -163,7 +165,7 @@ func multipleMethodsExample() {
 
 	client := &rest.Client{
 		Name:        "crud-client",
-		BaseURL:     "https://api.example.com",
+		BaseURL:     baseURL,
 		ContentType: rest.JSON,
 	}
 
@@ -195,7 +197,7 @@ func errorScenariosExample() {
 
 	// 404 Not Found mock
 	notFoundMock := &rest.Mock{
-		URL:          "https://api.example.com/users/999",
+		URL:          baseURL + "/users/999",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusNotFound,
 		RespBody:     `{"error":"User not found"}`,
@@ -203,7 +205,7 @@ func errorScenariosExample() {
 
 	// 500 Internal Server Error mock
 	serverErrorMock := &rest.Mock{
-		URL:          "https://api.example.com/error",
+		URL:          baseURL + "/error",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusInternalServerError,
 		RespBody:     `{"error":"Internal server error"}`,
@@ -211,7 +213,7 @@ func errorScenariosExample() {
 
 	// Timeout mock
 	timeoutMock := &rest.Mock{
-		URL:          "https://api.example.com/slow",
+		URL:          baseURL + "/slow",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusOK,
 		RespBody:     `{"message":"Slow response"}`,
@@ -226,7 +228,7 @@ func errorScenariosExample() {
 
 	client := &rest.Client{
 		Name:        "error-test-client",
-		BaseURL:     "https://api.example.com",
+		BaseURL:     baseURL,
 		ContentType: rest.JSON,
 		Timeout:     2 * time.Second, // Client timeout
 	}

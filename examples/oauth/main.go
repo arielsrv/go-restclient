@@ -27,6 +27,13 @@ import (
 //	    AuthStyle:    rest.AuthStyleInHeader,
 //	},
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	// ── Token server (simulates the OAuth2 authorization server) ─────────────
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -52,8 +59,7 @@ func main() {
 		RespHeaders:  http.Header{"Content-Type": {"application/json"}},
 	})
 	if err != nil {
-		fmt.Printf("mock setup error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("mock setup error: %w", err)
 	}
 
 	// ── Client configured with OAuth2 ─────────────────────────────────────────
@@ -76,10 +82,11 @@ func main() {
 
 	resp := client.GetWithContext(context.Background(), protectedURL)
 	if resp.Err != nil {
-		fmt.Printf("request error: %v\n", resp.Err)
-		os.Exit(1)
+		return fmt.Errorf("request error: %w", resp.Err)
 	}
 
 	fmt.Printf("Status: %d\n", resp.StatusCode)
 	fmt.Printf("Body:   %s\n", resp.String())
+
+	return nil
 }

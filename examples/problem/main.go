@@ -13,6 +13,13 @@ import (
 // When the server returns Content-Type: application/problem+json, the library
 // automatically populates response.Problem without any extra code.
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
 
@@ -34,16 +41,14 @@ func main() {
 		},
 	})
 	if err != nil {
-		fmt.Printf("mock setup error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("mock setup error: %w", err)
 	}
 
 	client := &rest.Client{ContentType: rest.JSON}
 	resp := client.GetWithContext(context.Background(), problemURL)
 
 	if resp.Err != nil {
-		fmt.Printf("request error: %v\n", resp.Err)
-		os.Exit(1)
+		return fmt.Errorf("request error: %w", resp.Err)
 	}
 
 	fmt.Printf("Status:   %d\n", resp.StatusCode)
@@ -57,4 +62,6 @@ func main() {
 	} else {
 		fmt.Println("No problem details in response")
 	}
+
+	return nil
 }
