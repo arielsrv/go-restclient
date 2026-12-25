@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -13,32 +15,54 @@ import (
 const baseURL = "https://api.example.com"
 
 func main() {
-	fmt.Println("=== Go RESTClient Mock Server Examples ===")
-
-	// Example 1: Basic Mock Setup
-	fmt.Println("1. Basic Mock Setup:")
-	basicMockExample()
-
-	fmt.Println("\n" + strings.Repeat("=", 50) + "\n")
-
-	// Example 2: Mock with Headers and Timeout
-	fmt.Println("2. Mock with Headers and Timeout:")
-	mockWithHeadersExample()
-
-	fmt.Println("\n" + strings.Repeat("=", 50) + "\n")
-
-	// Example 3: Multiple HTTP Methods
-	fmt.Println("3. Multiple HTTP Methods:")
-	multipleMethodsExample()
-
-	fmt.Println("\n" + strings.Repeat("=", 50) + "\n")
-
-	// Example 4: Error Scenarios
-	fmt.Println("4. Error Scenarios:")
-	errorScenariosExample()
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
 }
 
-func basicMockExample() {
+func run() error {
+	fmt.Println("=== Go RESTClient Mock Server Examples ===")
+
+	examples := []struct {
+		run   func() error
+		title string
+	}{
+		{title: "1. Basic Mock Setup:", run: basicMockExample},
+		{title: "2. Mock with Headers:", run: mockWithHeadersExample},
+		{title: "3. Multiple HTTP Methods:", run: multipleMethodsExample},
+		{title: "4. Error Scenarios:", run: errorScenariosExample},
+	}
+
+	for i, example := range examples {
+		if i > 0 {
+			fmt.Println("\n" + strings.Repeat("=", 50) + "\n")
+		}
+
+		fmt.Println(example.title)
+
+		if err := example.run(); err != nil {
+			return fmt.Errorf("%s %w", example.title, err)
+		}
+	}
+
+	return nil
+}
+
+// expectStatus returns an error if response failed or has an unexpected status code.
+func expectStatus(response *rest.Response, want int) error {
+	if response.Err != nil {
+		return fmt.Errorf("request error: %w", response.Err)
+	}
+
+	if response.StatusCode != want {
+		return fmt.Errorf("status %d, want %d", response.StatusCode, want)
+	}
+
+	return nil
+}
+
+func basicMockExample() error {
 	// Start the mock server
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
@@ -56,10 +80,8 @@ func basicMockExample() {
 	}
 
 	// Add mock to the server
-	err := rest.AddMockups(userMock)
-	if err != nil {
-		fmt.Printf("Error adding mock: %v\n", err)
-		return
+	if err := rest.AddMockups(userMock); err != nil {
+		return fmt.Errorf("error adding mock: %w", err)
 	}
 
 	// Create client and make request
@@ -71,17 +93,18 @@ func basicMockExample() {
 	}
 
 	response := client.GetWithContext(context.Background(), "/users")
-	if response.Err != nil {
-		fmt.Printf("Error: %v\n", response.Err)
-		return
+	if err := expectStatus(response, http.StatusOK); err != nil {
+		return err
 	}
 
 	fmt.Printf("Status: %d\n", response.StatusCode)
 	fmt.Printf("Body: %s\n", response.String())
 	fmt.Printf("Cache-Control: %s\n", response.Header.Get("Cache-Control"))
+
+	return nil
 }
 
-func mockWithHeadersExample() {
+func mockWithHeadersExample() error {
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
 
@@ -95,13 +118,10 @@ func mockWithHeadersExample() {
 		},
 		RespHTTPCode: http.StatusOK,
 		RespBody:     `{"message":"Access granted"}`,
-		Timeout:      100 * time.Millisecond, // Simulate network delay
 	}
 
-	err := rest.AddMockups(authMock)
-	if err != nil {
-		fmt.Printf("Error adding mock: %v\n", err)
-		return
+	if err := rest.AddMockups(authMock); err != nil {
+		return fmt.Errorf("error adding mock: %w", err)
 	}
 
 	client := &rest.Client{
@@ -116,10 +136,16 @@ func mockWithHeadersExample() {
 	headers.Set("X-Api-Key", "test-key")
 
 	response := client.GetWithContext(context.Background(), "/protected", headers)
+	if err := expectStatus(response, http.StatusOK); err != nil {
+		return err
+	}
+
 	fmt.Printf("Response: %s\n", response.String())
+
+	return nil
 }
 
-func multipleMethodsExample() {
+func multipleMethodsExample() error {
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
 
@@ -157,10 +183,8 @@ func multipleMethodsExample() {
 		RespBody:     "",
 	}
 
-	err := rest.AddMockups(getMock, postMock, putMock, deleteMock)
-	if err != nil {
-		fmt.Printf("Error adding mock: %v\n", err)
-		return
+	if err := rest.AddMockups(getMock, postMock, putMock, deleteMock); err != nil {
+		return fmt.Errorf("error adding mock: %w", err)
 	}
 
 	client := &rest.Client{
@@ -171,6 +195,9 @@ func multipleMethodsExample() {
 
 	// Test GET
 	response := client.Get("/users/1")
+	if err := expectStatus(response, http.StatusOK); err != nil {
+		return fmt.Errorf("GET: %w", err)
+	}
 	fmt.Printf("GET Response: %s\n", response.String())
 
 	// Test POST
@@ -179,19 +206,30 @@ func multipleMethodsExample() {
 		"email": "jane@example.com",
 	}
 	response = client.Post("/users", userData)
+	if err := expectStatus(response, http.StatusCreated); err != nil {
+		return fmt.Errorf("POST: %w", err)
+	}
 	fmt.Printf("POST Response: %s\n", response.String())
 
 	// Test PUT
 	updateData := map[string]string{"name": "John Updated"}
 	response = client.Put("/users/1", updateData)
+	if err := expectStatus(response, http.StatusOK); err != nil {
+		return fmt.Errorf("PUT: %w", err)
+	}
 	fmt.Printf("PUT Response: %s\n", response.String())
 
 	// Test DELETE
 	response = client.Delete("/users/1")
+	if err := expectStatus(response, http.StatusNoContent); err != nil {
+		return fmt.Errorf("DELETE: %w", err)
+	}
 	fmt.Printf("DELETE Status: %d\n", response.StatusCode)
+
+	return nil
 }
 
-func errorScenariosExample() {
+func errorScenariosExample() error {
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
 
@@ -211,39 +249,46 @@ func errorScenariosExample() {
 		RespBody:     `{"error":"Internal server error"}`,
 	}
 
-	// Timeout mock
+	// Timeout mock: a Mock with Timeout never answers, so the request fails with a transport error.
 	timeoutMock := &rest.Mock{
 		URL:          baseURL + "/slow",
 		HTTPMethod:   http.MethodGet,
 		RespHTTPCode: http.StatusOK,
 		RespBody:     `{"message":"Slow response"}`,
-		Timeout:      10 * time.Second, // Very slow response
+		Timeout:      3 * time.Second, // Slower than the client timeout
 	}
 
-	err := rest.AddMockups(notFoundMock, serverErrorMock, timeoutMock)
-	if err != nil {
-		fmt.Printf("Error adding mock: %v\n", err)
-		return
+	if err := rest.AddMockups(notFoundMock, serverErrorMock, timeoutMock); err != nil {
+		return fmt.Errorf("error adding mock: %w", err)
 	}
 
 	client := &rest.Client{
 		Name:        "error-test-client",
 		BaseURL:     baseURL,
 		ContentType: rest.JSON,
-		Timeout:     2 * time.Second, // Client timeout
+		Timeout:     1 * time.Second, // Client timeout
 	}
 
 	// Test 404
 	response := client.Get("/users/999")
+	if err := expectStatus(response, http.StatusNotFound); err != nil {
+		return fmt.Errorf("404: %w", err)
+	}
 	fmt.Printf("404 Status: %d, Body: %s\n", response.StatusCode, response.String())
 
 	// Test 500
 	response = client.Get("/error")
+	if err := expectStatus(response, http.StatusInternalServerError); err != nil {
+		return fmt.Errorf("500: %w", err)
+	}
 	fmt.Printf("500 Status: %d, Body: %s\n", response.StatusCode, response.String())
 
 	// Test timeout
 	response = client.Get("/slow")
-	if response.Err != nil {
-		fmt.Printf("Timeout Error: %v\n", response.Err)
+	if response.Err == nil {
+		return errors.New("timeout: expected an error, got none")
 	}
+	fmt.Printf("Timeout Error: %v\n", response.Err)
+
+	return nil
 }

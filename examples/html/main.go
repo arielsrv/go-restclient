@@ -2,16 +2,32 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"time"
 
+	"github.com/arielsrv/go-restclient/examples/internal/fakeapi"
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx := context.Background()
+
+	// Local stand-in for the public API (see examples/internal/fakeapi), so the example runs offline.
+	// It serves the page with an ETag and answers 304 Not Modified when the client revalidates it.
+	server := fakeapi.NewServer()
+	defer server.Close()
+
+	pageURL := server.URL + fakeapi.PagePath
 
 	client := &rest.Client{
 		Name:           "html-client",
@@ -21,36 +37,38 @@ func main() {
 		EnableCache:    true,
 	}
 
-	response1 := client.GetWithContext(
-		ctx,
-		"https://syndicate.synthrone.com/df9g5m2kxcv7/ROY153637_M/latest/ROY153637_M.html",
-	)
-	switch {
-	case response1.Err != nil:
-		fmt.Println(response1.Err)
-		os.Exit(1)
-	case response1.StatusCode != http.StatusOK:
-		fmt.Printf("status_code: %d, reason: %s\n", response1.StatusCode, response1.String())
-		os.Exit(1)
+	response1, err := get(ctx, client, pageURL)
+	if err != nil {
+		return err
 	}
 	fmt.Printf("Response cached: %t\n", response1.Cached())
 
-	// Simulate a delay to allow the cache to expire
+	// Give the cache time to asynchronously commit the entry.
 	time.Sleep(time.Millisecond * 100)
 
-	// server response with 304 Not Modified so client should not make a new request and return cached response
-	response2 := client.GetWithContext(
-		ctx,
-		"https://syndicate.synthrone.com/df9g5m2kxcv7/ROY153637_M/latest/ROY153637_M.html",
-	)
-	switch {
-	case response2.Err != nil:
-		fmt.Println(response2.Err)
-		os.Exit(1)
-	case response2.StatusCode != http.StatusOK:
-		fmt.Printf("status_code: %d, reason: %s\n", response2.StatusCode, response2.String())
-		os.Exit(1)
+	// The server answers 304 Not Modified, so the client returns the cached response.
+	response2, err := get(ctx, client, pageURL)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Response cached: %t\n", response2.Cached())
+
+	if !response2.Cached() {
+		return errors.New("expected the second response to come from the cache")
 	}
 
-	fmt.Printf("Response cached: %t\n", response2.Cached())
+	return nil
+}
+
+func get(ctx context.Context, client *rest.Client, url string) (*rest.Response, error) {
+	response := client.GetWithContext(ctx, url)
+
+	switch {
+	case response.Err != nil:
+		return nil, fmt.Errorf("error: %w", response.Err)
+	case response.StatusCode != http.StatusOK:
+		return nil, fmt.Errorf("status_code: %d, reason: %s", response.StatusCode, response.String())
+	}
+
+	return response, nil
 }

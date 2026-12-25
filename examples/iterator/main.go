@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/arielsrv/go-restclient/examples/internal/fakeapi"
 	"github.com/arielsrv/go-restclient/rest"
 )
 
@@ -79,12 +80,23 @@ func (r *UsersService) GetUsers(ctx context.Context) (iter.Seq[UserDTO], error) 
 }
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx := context.Background()
+
+	// Local stand-in for the public API (see examples/internal/fakeapi), so the example runs offline.
+	server := fakeapi.NewServer()
+	defer server.Close()
 
 	usersService := NewUsersService(
 		NewUsersClient(&rest.Client{
-			Name:        "gorest-co-in",                         // required for logging and tracing
-			BaseURL:     "https://gorest.co.in",                 // optional parameters
+			Name:        "fake-api",                             // required for logging and tracing
+			BaseURL:     server.URL,                             // optional parameters
 			ContentType: rest.JSON,                              // rest.JSON by default (rest.XML, rest.FORM, etc.)
 			Timeout:     time.Millisecond * time.Duration(2000), // transmission timeout
 		}),
@@ -92,12 +104,13 @@ func main() {
 
 	users, err := usersService.GetUsers(ctx)
 	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("error: %w", err)
 	}
 
 	// Print the users, lazy loading
 	for user := range users {
 		fmt.Printf("User: %d, Name: %s, Email: %s\n", user.ID, user.Name, user.Email)
 	}
+
+	return nil
 }

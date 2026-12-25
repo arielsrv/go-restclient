@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"iter"
+	"os"
 	"slices"
 )
 
@@ -54,11 +55,25 @@ func (r MergeSort[T]) Sort(items []T) {
 }
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	numbers := NewList[int]([]int{5, 2, 8, 1, 9, 3, 6, 4, 7})
 	numbers.Sorting(&MergeSort[int]{})
 	numbers.Sort()
 
-	for item := range numbers.All() {
+	sorted := slices.Collect(numbers.All())
+	for _, item := range sorted {
 		fmt.Println(item) // Output: 1 2 3 4 5 6 7 8 9
 	}
+
+	if !slices.IsSorted(sorted) {
+		return fmt.Errorf("list is not sorted: %v", sorted)
+	}
+
+	return nil
 }
