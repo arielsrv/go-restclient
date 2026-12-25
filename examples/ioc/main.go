@@ -47,6 +47,13 @@ func (c *UsersClient) GetUsers(ctx context.Context) ([]UserResponse, error) {
 }
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	rest.StartMockupServer()
 	defer rest.StopMockupServer()
 
@@ -61,8 +68,7 @@ func main() {
 		RespHeaders: http.Header{"Content-Type": {"application/json"}},
 	})
 	if err != nil {
-		fmt.Printf("mock error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("mock error: %w", err)
 	}
 
 	// Wire up: inject a real rest.Client — swap for a mock in tests.
@@ -76,12 +82,13 @@ func main() {
 
 	users, err := client.GetUsers(context.Background())
 	if err != nil {
-		fmt.Printf("error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("error: %w", err)
 	}
 
 	fmt.Printf("Retrieved %d users:\n", len(users))
 	for _, u := range users {
 		fmt.Printf("  [%d] %s <%s> (%s)\n", u.ID, u.Name, u.Email, u.Status)
 	}
+
+	return nil
 }
