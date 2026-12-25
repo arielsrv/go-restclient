@@ -19,17 +19,18 @@ tasks:
       - go tool govulncheck ./...
 
   lint-tools:
+    dir: '{{.DIR | default "."}}'
     cmds:
-      - go tool golangci-lint run --fix
+      - go tool golangci-lint run --fix ./...
       - go tool gofumpt -w -l .
       - go tool betteralign -test_files -generated_files -apply ./...
 
   lint:
     cmds:
-      - cd examples
       - task: lint-tools
-      - cd ..
       - task: lint-tools
+        vars:
+          DIR: examples
 
   race:
     cmds:
