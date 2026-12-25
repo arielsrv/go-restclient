@@ -4,14 +4,21 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+
+	"github.com/mccutchen/go-httpbin/v2/httpbin"
 
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	// Local httpbin server (github.com/mccutchen/go-httpbin), so the example runs offline.
+	server := httptest.NewServer(httpbin.New())
+	defer server.Close()
+
 	client := &rest.Client{
 		Name:           "gzip-headers-client",
-		BaseURL:        "https://httpbin.org",
+		BaseURL:        server.URL,
 		EnableGzip:     true,
 		DefaultHeaders: http.Header{"Accept-Encoding": []string{"gzip"}},
 	}

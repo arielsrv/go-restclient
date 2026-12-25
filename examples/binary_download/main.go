@@ -3,16 +3,23 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"time"
+
+	"github.com/mccutchen/go-httpbin/v2/httpbin"
 
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	// Local httpbin server (github.com/mccutchen/go-httpbin), so the example runs offline.
+	server := httptest.NewServer(httpbin.New())
+	defer server.Close()
+
 	client := &rest.Client{
 		Name:    "binary-download-client",
-		BaseURL: "https://httpbin.org",
+		BaseURL: server.URL,
 		Timeout: time.Second * 10,
 	}
 

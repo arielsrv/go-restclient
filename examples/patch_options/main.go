@@ -3,14 +3,21 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http/httptest"
+
+	"github.com/mccutchen/go-httpbin/v2/httpbin"
 
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	// Local httpbin server (github.com/mccutchen/go-httpbin), so the example runs offline.
+	server := httptest.NewServer(httpbin.New())
+	defer server.Close()
+
 	client := &rest.Client{
 		Name:        "patch-options-client",
-		BaseURL:     "https://httpbin.org",
+		BaseURL:     server.URL,
 		ContentType: rest.JSON,
 	}
 

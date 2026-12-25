@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"runtime"
 	"time"
 
+	"github.com/mccutchen/go-httpbin/v2/httpbin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/arielsrv/go-restclient/rest"
@@ -25,9 +27,13 @@ func main() {
 	ctx := context.Background()
 	http.Handle("/metrics", promhttp.Handler())
 
+	// Local httpbin server (github.com/mccutchen/go-httpbin), so the example runs offline.
+	// It lives as long as the process, like the metrics server below.
+	upstream := httptest.NewServer(httpbin.New())
+
 	// Create a new REST client with custom settings
 	client := &rest.Client{
-		BaseURL:        "https://httpbin.org",
+		BaseURL:        upstream.URL,
 		ContentType:    rest.JSON,
 		Name:           "gorest-client",
 		ConnectTimeout: time.Duration(2000) * time.Millisecond,
