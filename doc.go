@@ -1,4 +1,4 @@
-// Package go_restclient is a Go HTTP client library for making RESTful API requests.
+// Package restclient is a Go HTTP client library for making RESTful API requests.
 //
 // This package is a wrapper for the rest subpackage. It is recommended to use the
 // github.com/arielsrv/go-restclient/rest package directly for most use cases.
@@ -30,4 +30,4 @@
 // For more detailed documentation and features, please see the [rest] package.
 //
 // [rest]: https://pkg.go.dev/github.com/arielsrv/go-restclient/rest
-package go_restclient
+package restclient
