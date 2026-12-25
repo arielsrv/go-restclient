@@ -1,6 +1,6 @@
 module github.com/arielsrv/go-restclient/examples
 
-go 1.27.2
+go 1.27.5
 
 require (
 	github.com/arielsrv/go-restclient v1.4.4
