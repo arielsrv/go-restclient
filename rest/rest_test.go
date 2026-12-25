@@ -263,7 +263,7 @@ func TestWrongURL(t *testing.T) {
 	}
 }
 
-/*Increase percentage of net.go coverage. */
+/*Increase percentage of request.go coverage. */
 func TestRequestWithProxyAndFollowRedirect(t *testing.T) {
 	host := "saraza"
 

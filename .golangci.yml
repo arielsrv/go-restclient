@@ -440,7 +440,6 @@ linters:
         # https://staticcheck.dev/docs/checks/#QF1008
         - -QF1008
         - -SA9003
-        - -ST1003
 
     usetesting:
       # Enable/disable `os.TempDir()` detections.

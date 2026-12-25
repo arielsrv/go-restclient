@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Test helpers in net.go that are unexported. We keep tests in package rest
+// Test helpers in request.go that are unexported. We keep tests in package rest
 // to increase coverage for branches not covered by higher-level tests.
 func Test_setTTL_fromCacheControlAndExpires(t *testing.T) {
 	resp := &Response{Response: &http.Response{Header: http.Header{}}}
@@ -144,6 +144,19 @@ func Test_setTTL_maxAgeZero(t *testing.T) {
 	}
 }
 
+func Test_setTTL_maxAgeOverflow(t *testing.T) {
+	// The max-age regexp only accepts digits, but not their count: a value that
+	// overflows int makes strconv.Atoi fail, and the response is not cacheable by TTL.
+	resp := &Response{Response: &http.Response{Header: http.Header{}}}
+	resp.Header.Set(CacheControlHeader, "max-age=99999999999999999999")
+	if setTTL(resp) {
+		t.Fatal("expected setTTL to return false when max-age overflows int")
+	}
+	if resp.ttl != nil {
+		t.Fatal("expected no TTL when max-age overflows int")
+	}
+}
+
 func Test_setLastModified_invalidDate(t *testing.T) {
 	resp := &Response{Response: &http.Response{Header: http.Header{}}}
 	resp.Header.Set(LastModifiedHeader, "not-a-valid-date")
@@ -205,7 +218,7 @@ func Test_setupTransport_customPool_nonHttpTransport(t *testing.T) {
 
 func Test_newRequest_invalidMethod(t *testing.T) {
 	// An HTTP method containing a space is rejected by http.NewRequestWithContext,
-	// covering the error-return branch at net.go:162.
+	// covering the error-return branch in request.go.
 	c := &Client{}
 	resp := c.newRequest(context.Background(), "INVALID METHOD", "http://example.com", nil)
 	if resp.Err == nil {
@@ -234,7 +247,7 @@ func Test_setTTL_expiredExpires(t *testing.T) {
 
 func Test_newRequest_ioReadAllError(t *testing.T) {
 	// Spin up a server that drops the TCP connection after writing headers,
-	// forcing io.ReadAll to return an error (covering net.go:197-201).
+	// forcing io.ReadAll to return an error.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hj, ok := w.(http.Hijacker)
 		if !ok {
@@ -265,7 +278,7 @@ func Test_newRequest_ioReadAllError(t *testing.T) {
 func Test_setRespReader_gzipCloseError(t *testing.T) {
 	// Build a gzip stream that is valid enough for gzip.NewReader to succeed
 	// but is truncated so that Close() finds a bad checksum.
-	// This covers net.go:279-281 (the cErr != nil branch in the defer).
+	// This covers (the cErr != nil branch in the defer).
 	var buf bytes.Buffer
 	w := gzip.NewWriter(&buf)
 	_, _ = w.Write([]byte("hello"))

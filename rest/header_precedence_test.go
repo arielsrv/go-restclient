@@ -177,3 +177,16 @@ func TestHeaders_SeveralPerCallMapsAreOneLayer(t *testing.T) {
 	require.NoError(t, response.Err)
 	assert.Equal(t, []string{"a", "b"}, rec.lastHeader().Values("X-Tag"))
 }
+
+func TestHeaders_EmptyPerCallValueKeepsDefault(t *testing.T) {
+	rec := newHeaderRecorder(t)
+	client := &rest.Client{
+		BaseURL:        rec.URL,
+		DefaultHeaders: http.Header{"X-Tag": {"default"}},
+	}
+
+	// A per-call key without values doesn't clear the default.
+	response := client.Get("/", http.Header{"X-Tag": {}})
+	require.NoError(t, response.Err)
+	assert.Equal(t, []string{"default"}, rec.lastHeader().Values("X-Tag"))
+}
