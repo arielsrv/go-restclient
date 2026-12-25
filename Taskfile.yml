@@ -1,6 +1,11 @@
 # yaml-language-server: $schema=https://json.schemastore.org/taskfile.json
 version: '3'
 
+vars:
+  # Dev tools live in their own module (tools/go.mod) so their dependencies
+  # don't end up in the library's go.mod; `task tools` builds them here.
+  BIN: '{{.ROOT_DIR}}/.bin'
+
 env:
   # Library only: mocks/rest is generated, has no tests and would show as 0%.
   SOURCE_FOLDER: ./rest/...
@@ -9,22 +14,36 @@ env:
   COVERAGE_HTML_FILE: coverage.html
 
 tasks:
+  tools:
+    desc: Build the dev tools pinned in tools/go.mod into .bin/
+    sources:
+      - tools/go.mod
+      - tools/go.sum
+    generates:
+      - .bin/golangci-lint
+      - .bin/mockery
+    cmds:
+      # tools/ is not part of go.work, so build it as a standalone module.
+      - GOWORK=off go -C tools build -o {{.BIN}}/ tool
+
   markdown:
     cmds:
       - markdownlint-cli2 "**/*.md" "#vendor"
 
   audit:
+    deps: [tools]
     cmds:
       - go mod verify
       - go vet ./...
-      - go tool govulncheck ./...
+      - '{{.BIN}}/govulncheck ./...'
 
   lint-tools:
+    deps: [tools]
     dir: '{{.DIR | default "."}}'
     cmds:
-      - go tool golangci-lint run --fix ./...
-      - go tool gofumpt -w -l .
-      - go tool betteralign -test_files -generated_files -apply ./...
+      - '{{.BIN}}/golangci-lint run --fix ./...'
+      - '{{.BIN}}/gofumpt -w -l .'
+      - '{{.BIN}}/betteralign -test_files -generated_files -apply ./...'
 
   lint:
     cmds:
@@ -49,16 +68,19 @@ tasks:
       - go test -race ./...
 
   test:nil:
+    deps: [tools]
     cmds:
-      - go tool nilaway ./...
+      - '{{.BIN}}/nilaway ./...'
 
   test:report:
+    deps: [tools]
     cmds:
-      - go tool gotestsum --junitfile report.xml --format testname
+      - '{{.BIN}}/gotestsum --junitfile report.xml --format testname'
 
   mock:
+    deps: [tools]
     cmds:
-      - go tool mockery --config .mockery.yaml
+      - '{{.BIN}}/mockery --config .mockery.yaml'
 
   coverage:
     cmds:
@@ -72,7 +94,7 @@ tasks:
 
   clean:
     cmds:
-      - rm -rf $COVERAGE_OUT_FILE $COVERAGE_HTML_FILE
+      - rm -rf $COVERAGE_OUT_FILE $COVERAGE_HTML_FILE {{.BIN}}
 
   download:
     cmds:
@@ -82,8 +104,9 @@ tasks:
       - go mod tidy
 
   upgrade:
+    deps: [tools]
     cmds:
-      - go tool go-mod-upgrade
+      - '{{.BIN}}/go-mod-upgrade'
 
   build:
     cmds:
