@@ -2,7 +2,8 @@
 version: '3'
 
 env:
-  SOURCE_FOLDER: ./...
+  # Library only: mocks/rest is generated, has no tests and would show as 0%.
+  SOURCE_FOLDER: ./rest/...
   BUILD_FOLDER: build
   COVERAGE_OUT_FILE: coverage.out
   COVERAGE_HTML_FILE: coverage.html

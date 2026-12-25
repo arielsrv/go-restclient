@@ -28,3 +28,4 @@ report.xml
 gl-code-quality-report.json
 .scannerwork
 .cache
+coverage.html
