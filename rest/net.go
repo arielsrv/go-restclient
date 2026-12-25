@@ -9,9 +9,11 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptrace"
+	"net/textproto"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -404,10 +406,18 @@ func (r *Client) ensureName() {
 	r.Name = "undefined"
 }
 
-// loadDefaultHeaders copies DefaultHeaders into the lock-free [sync.Map].
+// loadDefaultHeaders copies DefaultHeaders into the lock-free [sync.Map],
+// keyed by canonical header name. Values are copied so later changes to
+// DefaultHeaders, or to a request's headers, can't alias each other.
 func (r *Client) loadDefaultHeaders() {
-	for key, value := range r.DefaultHeaders {
-		r.defaultHeaders.Store(key, value)
+	merged := make(http.Header, len(r.DefaultHeaders))
+	for key, values := range r.DefaultHeaders {
+		canonical := textproto.CanonicalMIMEHeaderKey(key)
+		merged[canonical] = append(merged[canonical], values...)
+	}
+
+	for key, values := range merged {
+		r.defaultHeaders.Store(key, values)
 	}
 }
 
@@ -683,25 +693,48 @@ func applyCacheValidationHeaders(request *http.Request, cacheResponse *Response)
 	}
 }
 
-// applyDefaultHeaders copies the client-level default headers into the
-// outgoing request.
+// applyDefaultHeaders sets the client-level default headers on the outgoing
+// request. Each default header replaces any value the client set before it
+// (e.g. Accept-Encoding from EnableGzip, or the negotiated Content-Type).
 func (r *Client) applyDefaultHeaders(request *http.Request) {
 	r.defaultHeaders.Range(func(key, value any) bool {
 		values, _ := value.([]string)
 		k, _ := key.(string)
-		for _, v := range values {
-			request.Header.Add(k, v)
+		if len(values) > 0 {
+			request.Header[k] = slices.Clone(values)
 		}
+
 		return true
 	})
 }
 
-// applyParamHeaders appends per-call header overrides to the request.
+// applyParamHeaders sets the per-call headers on the request. They have the
+// highest precedence: each key replaces the values set by the client or by
+// DefaultHeaders. Values for the same key across several per-call header
+// maps are kept together, in order.
 func applyParamHeaders(request *http.Request, paramHeaders []http.Header) {
+	var seen map[string]struct{}
+
 	for _, headers := range paramHeaders {
 		for k, values := range headers {
-			for _, v := range values {
-				request.Header.Add(k, v)
+			if len(values) == 0 {
+				continue
+			}
+
+			canonical := textproto.CanonicalMIMEHeaderKey(k)
+			if _, ok := seen[canonical]; ok {
+				request.Header[canonical] = append(request.Header[canonical], values...)
+
+				continue
+			}
+
+			request.Header[canonical] = slices.Clone(values)
+
+			if len(paramHeaders) > 1 {
+				if seen == nil {
+					seen = make(map[string]struct{})
+				}
+				seen[canonical] = struct{}{}
 			}
 		}
 	}
