@@ -63,7 +63,7 @@ type FormResponse struct {
 		UserAgent      string `json:"User-Agent"`
 		XAmznTraceID   string `json:"X-Amzn-Trace-Id"`
 	} `json:"headers"`
-	JSON   interface{} `json:"json"`
-	Origin string      `json:"origin"`
-	URL    string      `json:"url"`
+	JSON   any    `json:"json"`
+	Origin string `json:"origin"`
+	URL    string `json:"url"`
 }

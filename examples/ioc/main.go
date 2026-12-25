@@ -11,10 +11,10 @@ import (
 
 // UserResponse represents a user resource.
 type UserResponse struct {
-	ID     int    `json:"id"`
 	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Status string `json:"status"`
+	ID     int    `json:"id"`
 }
 
 // IUsersClient defines the interface — depends on rest.HTTPClient, not the concrete type.

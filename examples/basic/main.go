@@ -29,7 +29,7 @@ func main() {
 		//		ResponseHeaderTimeout: time.Duration(2000) * time.Millisecond,
 		//		MaxIdleConnsPerHost:   10,
 		//	},
-		//},
+		// },
 		//BasicAuth: &rest.BasicAuth{
 		//	Username: "your_username",
 		//	Password: "your_password",
