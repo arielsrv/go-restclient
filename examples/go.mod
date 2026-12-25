@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/arielsrv/go-restclient v1.4.4
+	github.com/mccutchen/go-httpbin/v2 v2.26.0
 	github.com/prometheus/client_golang v1.25.0
 )
 

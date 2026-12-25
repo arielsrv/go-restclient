@@ -3,20 +3,33 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"time"
+
+	"github.com/mccutchen/go-httpbin/v2/httpbin"
 
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	// Local httpbin server (github.com/mccutchen/go-httpbin), so the example runs offline.
+	server := httptest.NewServer(httpbin.New())
+	defer server.Close()
+
 	// Create a new REST client with custom settings
 	client := &rest.Client{
 		Name:           "example-client",                       // required for logging and tracing
-		BaseURL:        "https://httpbin.org",                  // optional parameters
+		BaseURL:        server.URL,                             // optional parameters
 		Timeout:        time.Millisecond * time.Duration(2000), // transmission timeout
 		ConnectTimeout: time.Millisecond * time.Duration(5000), // socket timeout
 		ContentType:    rest.FORM,                              // rest.JSON by default
@@ -28,42 +41,34 @@ func main() {
 
 	response := client.PostWithContext(context.Background(), "/post", values)
 	if response.Err != nil {
-		fmt.Printf("Error: %v\n", response.Err)
-		log.Fatal()
+		return fmt.Errorf("error: %w", response.Err)
 	}
 
 	// Check status code and handle errors accordingly or response.IsOk()
 	if response.StatusCode != http.StatusOK {
-		fmt.Printf("Status: %d, Body: %s", response.StatusCode, response.String())
-		os.Exit(1)
+		return fmt.Errorf("status: %d, body: %s", response.StatusCode, response.String())
 	}
 
 	var formResponse FormResponse
-	err := response.FillUp(&formResponse)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
+	if err := response.FillUp(&formResponse); err != nil {
+		return fmt.Errorf("error: %w", err)
 	}
 
-	fmt.Printf("Form Response: %+v\n", formResponse)
+	fmt.Printf("Form:         %v\n", formResponse.Form)
+	fmt.Printf("Content-Type: %s\n", formResponse.Headers.Get(rest.CanonicalContentTypeHeader))
+
+	return nil
 }
 
+// FormResponse is the body httpbin returns for POST /post.
 type FormResponse struct {
-	Args    struct{} `json:"args"`
-	Data    string   `json:"data"`
-	Files   struct{} `json:"files"`
-	Form    struct{} `json:"form"`
-	Headers struct {
-		Accept         string `json:"Accept"`
-		AcceptEncoding string `json:"Accept-Encoding"`
-		CacheControl   string `json:"Cache-Control"`
-		ContentLength  string `json:"Content-Length"`
-		ContentType    string `json:"Content-Type"`
-		Host           string `json:"Host"`
-		UserAgent      string `json:"User-Agent"`
-		XAmznTraceID   string `json:"X-Amzn-Trace-Id"`
-	} `json:"headers"`
-	JSON   any    `json:"json"`
-	Origin string `json:"origin"`
-	URL    string `json:"url"`
+	Args    url.Values  `json:"args"`
+	Files   url.Values  `json:"files"`
+	Form    url.Values  `json:"form"`
+	Headers http.Header `json:"headers"`
+	JSON    any         `json:"json"`
+	Data    string      `json:"data"`
+	Method  string      `json:"method"`
+	Origin  string      `json:"origin"`
+	URL     string      `json:"url"`
 }

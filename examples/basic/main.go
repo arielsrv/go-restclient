@@ -8,16 +8,28 @@ import (
 	"slices"
 	"time"
 
+	"github.com/arielsrv/go-restclient/examples/internal/fakeapi"
 	"github.com/arielsrv/go-restclient/rest"
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx := context.Background()
+
+	// Local stand-in for the public API (see examples/internal/fakeapi), so the example runs offline.
+	server := fakeapi.NewServer()
+	defer server.Close()
 
 	// Create a new REST client with custom settings
 	client := &rest.Client{
 		Name:           "example-client",                       // required for logging and tracing
-		BaseURL:        "https://gorest.co.in/public/v2",       // optional parameters
+		BaseURL:        server.URL + "/public/v2",              // optional parameters
 		ContentType:    rest.JSON,                              // rest.JSON by default (rest.XML, rest.FORM, etc.)
 		Timeout:        time.Millisecond * time.Duration(2000), // transmission timeout
 		ConnectTimeout: time.Millisecond * time.Duration(5000), // socket timeout
@@ -53,14 +65,12 @@ func main() {
 	// Make a GET request (context optional)
 	response := client.GetWithContext(ctx, "/users", headers)
 	if response.Err != nil {
-		fmt.Printf("Error: %v\n", response.Err)
-		os.Exit(1)
+		return fmt.Errorf("error: %w", response.Err)
 	}
 
 	// Check status code and handle errors accordingly or response.IsOk()
 	if response.StatusCode != http.StatusOK {
-		fmt.Printf("Status: %d, Body: %s", response.StatusCode, response.String())
-		os.Exit(1)
+		return fmt.Errorf("status: %d, body: %s", response.StatusCode, response.String())
 	}
 
 	// Untyped fill up
@@ -72,12 +82,13 @@ func main() {
 
 	// Untyped fill up or typed with rest.Deserialize[struct | []struct](response)
 	if err := response.FillUp(&users); err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("error: %w", err)
 	}
 
 	// Print the users
 	for user := range slices.Values(users) {
 		fmt.Printf("User: %d, Name: %s, Email: %s\n", user.ID, user.Name, user.Email)
 	}
+
+	return nil
 }

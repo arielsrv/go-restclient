@@ -39,6 +39,13 @@ tasks:
   test:
     cmds:
       - go test -v ./...
+      - task: test:examples
+
+  # Each example's TestRun runs it end to end against local servers, so the examples double as integration tests.
+  test:examples:
+    dir: examples
+    cmds:
+      - go test -race ./...
 
   test:nil:
     cmds:
