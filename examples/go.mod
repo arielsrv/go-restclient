@@ -3,7 +3,7 @@ module github.com/arielsrv/go-restclient/examples
 go 1.27.5
 
 require (
-	github.com/arielsrv/go-restclient v1.5.1
+	github.com/arielsrv/go-restclient v1.5.2
 	github.com/mccutchen/go-httpbin/v2 v2.26.0
 	github.com/prometheus/client_golang v1.25.0
 )
